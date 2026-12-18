@@ -1,0 +1,12 @@
+import {firebaseConfig} from './firebase.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+import {getDatabase,ref,push,set} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js';
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
+let cities={regions:[]};
+fetch('./cities.json').then(r=>r.json()).then(d=>{cities=d;for(let s of [$('aRegion')])d.regions.forEach(r=>s.add(new Option(r.name,r.name)))});
+$('aRegion').onchange=()=>{let r=cities.regions.find(x=>x.name===$('aRegion').value);$('aCity').innerHTML='<option value="">Выберите город</option>';(r?.cities||[]).forEach(c=>$('aCity').add(new Option(c,c)));$('aCity').disabled=!r};
+$('login').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value);$('authMsg').textContent='Вход выполнен. Проверяем права администратора…'}catch(e){$('authMsg').textContent='Не удалось войти: '+e.message}};
+$('logout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{if(user){$('authMsg').textContent='Вы вошли как '+user.email+'. Создание публикаций отключено до настройки серверной роли администратора.';$('logout').classList.remove('hidden');$('panel').classList.remove('hidden');$('save').disabled=true}else{$('panel').classList.add('hidden');$('logout').classList.add('hidden')}});
+$('save').onclick=()=>{$('saveMsg').textContent='Публикация недоступна: сначала настройте защищённый серверный контроль прав администратора.'};
